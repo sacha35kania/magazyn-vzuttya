@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Магазин взуття на твої ніжки 💙💛</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7ff;color:#17233b}
+header{background:#0756bd;color:white;padding:24px 16px;text-align:center}
+header h1{font-size:25px;margin:5px}
+header p{margin:8px}
+nav{background:#063d91;padding:12px;text-align:center}
+nav a{color:white;text-decoration:none;margin:10px;font-weight:bold}
+.hero{padding:35px 18px;text-align:center;background:linear-gradient(135deg,#0756bd,#ffd629)}
+.hero h2{font-size:30px;color:white}
+.hero p{color:white;font-size:17px}
+.btn{background:#ffd629;color:#12336c;padding:12px 20px;border:0;border-radius:9px;font-weight:bold;cursor:pointer}
+h2.section{text-align:center;color:#0756bd;margin:30px 10px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;padding:12px;max-width:1000px;margin:auto}
+.product{background:white;border-radius:14px;padding:12px;box-shadow:0 3px 12px #ccd7eb;text-align:center}
+.product img{width:100%;height:145px;object-fit:contain;background:#f1f5ff;border-radius:10px}
+.product h3{font-size:16px}
+.price{font-size:19px;font-weight:bold;color:#0756bd}
+select{padding:9px;border:1px solid #b7c8e8;border-radius:7px;margin:7px;width:100%}
+.product button{width:100%;margin-top:5px}
+.cart{background:white;margin:20px 12px;padding:18px;border-radius:14px;max-width:700px;margin-left:auto;margin-right:auto}
+.cart-item{padding:9px 0;border-bottom:1px solid #ddd}
+.cart input{width:100%;padding:12px;margin:7px 0;border:1px solid #b7c8e8;border-radius:7px}
+footer{text-align:center;background:#063d91;color:white;padding:25px;margin-top:30px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>👟 Магазин взуття на твої ніжки 💙💛💯</h1>
+<p>Стиль починається з правильної пари!</p>
+</header>
+
+<nav>
+<a href="#home">Головна</a>
+<a href="#catalog">Каталог</a>
+<a href="#cart">Кошик 🛒</a>
+</nav>
+
+<section class="hero" id="home">
+<h2>Знайди свою ідеальну пару!</h2>
+<p>Стильне взуття для кожного дня</p>
+<a href="#catalog"><button class="btn">Перейти до каталогу</button></a>
+</section>
+
+<h2 class="section" id="catalog">💙 Наш каталог 💛</h2>
+
+<div class="products" id="products"></div>
+
+<section class="cart" id="cart">
+<h2>🛒 Твій кошик</h2>
+<div id="cartItems">Кошик поки порожній</div>
+<h3 id="total">Разом: 0 грн</h3>
+
+<h3>Оформлення замовлення</h3>
+<input id="customer" placeholder="Твоє ім'я">
+<input id="phone" placeholder="Номер телефону">
+<input id="city" placeholder="Місто та відділення Нової пошти">
+<button class="btn" onclick="order()">Оформити замовлення</button>
+<p id="message"></p>
+</section>
+
+<footer>
+<p>💙💛 Дякуємо, що обираєш нас!</p>
+<p>Магазин взуття на твої ніжки</p>
+</footer>
+
+<script>
+const products=[
+{name:"Кросівки Sport",price:1499,img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500"},
+{name:"Кросівки Classic",price:1799,img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500"},
+{name:"Кросівки Urban",price:1999,img:"https://images.unsplash.com/photo-1552346154-21d32810aba3?w=500"},
+{name:"Кросівки Street",price:1699,img:"https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?w=500"}
+];
+let cart=[];
+const catalog=document.getElementById("products");
+products.forEach((p,i)=>{
+catalog.innerHTML+=`
+<div class="product">
+<img src="${p.img}" alt="Кросівки">
+<h3>${p.name}</h3>
+<div class="price">${p.price} грн</div>
+<select id="size${i}">
+<option value="">Обери розмір</option>
+${[36,37,38,39,40,41,42,43,44,45].map(s=>`<option>${s}</option>`).join("")}
+</select>
+<button class="btn" onclick="add(${i})">До кошика</button>
+</div>`;
+});
+function add(i){
+let size=document.getElementById("size"+i).value;
+if(!size){alert("Спочатку обери розмір!");return;}
+cart.push({...products[i],size});
+render();
+}
+function render(){
+let box=document.getElementById("cartItems");
+box.innerHTML="";
+cart.forEach((p,i)=>{
+box.innerHTML+=`<div class="cart-item">${p.name} — ${p.size} розмір — ${p.price} грн <button onclick="removeItem(${i})">❌</button></div>`;
+});
+if(cart.length===0)box.innerHTML="Кошик поки порожній";
+document.getElementById("total").innerText="Разом: "+cart.reduce((s,p)=>s+p.price,0)+" грн";
+}
+function removeItem(i){cart.splice(i,1);render();}
+function order(){
+let name=document.getElementById("customer").value.trim();
+let phone=document.getElementById("phone").value.trim();
+let city=document.getElementById("city").value.trim();
+if(!cart.length){alert("Додай товар у кошик");return;}
+if(!name||!phone||!city){alert("Заповни всі поля");return;}
+let details=cart.map(p=>p.name+" ("+p.size+") — "+p.price+" грн").join("\\n");
+let total=cart.reduce((s,p)=>s+p.price,0);
+let text="Замовлення:\\n"+details+"\\nРазом: "+total+" грн\\nІм'я: "+name+"\\nТелефон: "+phone+"\\nДоставка: "+city;
+document.getElementById("message").innerText="Дякуємо! Дані замовлення підготовлено. Наступним кроком підключимо відправлення в Telegram.";
+alert(text);
+}
+</script>
+</body>
+</html>
