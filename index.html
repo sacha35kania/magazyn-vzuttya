@@ -32,6 +32,52 @@ h2.section{text-align:center;color:#0756bd;margin:28px 10px}
 .note{font-size:13px;color:#52627a}
 .status{text-align:center;padding:20px;color:#0756bd}
 footer{text-align:center;background:#063d91;color:white;padding:24px;margin-top:30px}
+
+/* Premium storefront polish */
+:root{color-scheme:light}
+body{background:#f5f8ff;color:#14213d;line-height:1.5}
+header{background:linear-gradient(120deg,#052b68 0%,#0756bd 58%,#1478d4 100%);padding:28px 14px;box-shadow:0 8px 28px rgba(5,43,104,.18)}
+header h1{font-size:clamp(22px,4vw,34px);letter-spacing:.2px}
+header p{margin:7px 0 0;color:#e8f1ff}
+nav{background:rgba(3,35,84,.97);backdrop-filter:blur(12px);box-shadow:0 5px 18px rgba(4,25,61,.16)}
+nav a{display:inline-block;padding:7px 3px;transition:color .2s}
+nav a:hover{color:#ffd629}
+.hero{padding:clamp(42px,8vw,78px) 16px;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.2),transparent 28%),linear-gradient(125deg,#06449b,#0876d8 58%,#f2c928);text-shadow:0 2px 12px rgba(0,0,0,.12)}
+.hero h2{font-size:clamp(28px,5vw,44px);max-width:760px;margin:0 auto 10px}
+.hero p{font-size:17px;margin:0 auto 22px}
+.btn{box-shadow:0 7px 18px rgba(2,28,77,.18);transition:transform .18s,box-shadow .18s,filter .18s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 11px 24px rgba(2,28,77,.24);filter:brightness(1.03)}
+.controls{max-width:1100px;margin:26px auto 16px}
+.controls input,.controls select,.product select,.cart input{background:#fff;min-height:46px;outline:none;transition:border-color .18s,box-shadow .18s}
+.controls input:focus,.controls select:focus,.product select:focus,.cart input:focus{border-color:#0756bd;box-shadow:0 0 0 3px rgba(7,86,189,.12)}
+h2.section{font-size:clamp(23px,4vw,30px);margin:34px 10px 18px}
+.products{max-width:1180px;gap:18px;padding:14px}
+.product{border:1px solid #e5ecf8;border-radius:18px;padding:14px;box-shadow:0 7px 24px rgba(22,52,99,.08);transition:transform .2s,box-shadow .2s}
+.product:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(22,52,99,.14)}
+.product img{height:190px;background:linear-gradient(145deg,#f7f9ff,#edf3ff)}
+.product h3{font-size:16px;color:#142d56}
+.price{font-size:21px;color:#0756bd}
+.stock{font-weight:600}
+.product button{min-height:44px}
+.cart{border:1px solid #e5ecf8;border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(22,52,99,.09)}
+.cart h2{color:#0756bd}
+.cart-item{padding:13px 0}
+.remove{cursor:pointer}
+#message{font-weight:700;line-height:1.5}
+.note{line-height:1.5}
+footer{background:linear-gradient(120deg,#052b68,#063d91);padding:30px 16px}
+@media(max-width:520px){
+  nav{display:flex;justify-content:space-around;gap:8px;padding:10px 5px}
+  nav a{margin:0;font-size:14px}
+  .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
+  .product{padding:9px;border-radius:14px}
+  .product img{height:135px}
+  .product h3{font-size:14px;min-height:42px}
+  .price{font-size:18px}
+  .hero{padding:42px 14px}
+  .cart{padding:16px}
+}
+
 </style>
 </head>
 <body>
@@ -118,11 +164,34 @@ async function api(path) {
   return response.json();
 }
 
+async function apiAll(path, pageSize = 1000) {
+  const rows = [];
+  let offset = 0;
+  while (true) {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Range-Unit": "items",
+        "Range": offset + "-" + (offset + pageSize - 1)
+      }
+    });
+    if (!response.ok) {
+      throw new Error("Помилка завантаження каталогу: " + response.status);
+    }
+    const page = await response.json();
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    offset += pageSize;
+  }
+  return rows;
+}
+
 async function loadCatalog() {
   try {
     const [items, sizes] = await Promise.all([
-      api("products?select=id,name,brand,category,size,price,stock,image_url,description,color,is_active&is_active=eq.true&limit=100"),
-      api("product_sizes?select=id,product_id,size,stock,price&stock=gt.0&limit=2000")
+      apiAll("products?select=id,name,brand,category,size,price,stock,image_url,description,color,is_active&is_active=eq.true&order=id.asc"),
+      apiAll("product_sizes?select=id,product_id,size,stock,price&stock=gt.0&order=id.asc")
     ]);
 
     const sizesByProduct = {};
