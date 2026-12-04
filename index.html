@@ -74,8 +74,8 @@ footer{text-align:center;background:#063d91;color:white;padding:24px;margin-top:
 <input id="customer" placeholder="Твоє ім'я">
 <input id="phone" type="tel" placeholder="Номер телефону">
 <input id="city" placeholder="Місто та відділення Нової пошти">
-<button class="btn" id="orderButton">Перейти до оформлення в Telegram</button>
-<p class="note">Після натискання скопіюємо склад кошика. Відкриється наш Telegram-бот, де можна завершити оформлення.</p>
+<button class="btn" id="orderButton">Підтвердити замовлення</button>
+<p class="note">Після підтвердження замовлення автоматично збережеться в системі магазину. Якщо налаштовані сповіщення, менеджер одразу отримає повідомлення в Telegram.</p>
 <p id="message"></p>
 </section>
 
@@ -87,6 +87,7 @@ footer{text-align:center;background:#063d91;color:white;padding:24px;margin-top:
 <script>
 const SUPABASE_URL = "https://kmqklvqsnbodrxcsydal.supabase.co";
 const SUPABASE_KEY = "sb_publishable_l89D5h3CXdE_9lpvbM5NZA_KwNc8Bnr";
+const ORDER_ENDPOINT = SUPABASE_URL + "/functions/v1/create-storefront-order";
 const TELEGRAM_BOT = "https://t.me/SneakerStoreUA7777_bot";
 
 let products = [];
@@ -258,35 +259,79 @@ el("orderButton").addEventListener("click", async () => {
   const phone = el("phone").value.trim();
   const city = el("city").value.trim();
 
-  if (!name || !phone || !city) {
-    alert("Заповни ім'я, телефон і місто/відділення.");
+  if (name.length < 2 || phone.length < 6 || city.length < 2) {
+    alert("Заповни ім'я, правильний номер телефону та місто/відділення.");
     return;
   }
 
-  const total = cart.reduce((sum,p) => sum + p.price,0);
-  const lines = cart.map(p =>
-    `${p.name}, розмір ${p.size} — ${money(p.price)}`
-  );
-
-  const orderText =
-    "НОВЕ ЗАМОВЛЕННЯ\n" +
-    lines.join("\n") +
-    "\nРазом: " + money(total) +
-    "\nІм'я: " + name +
-    "\nТелефон: " + phone +
-    "\nДоставка: " + city;
-
-  try {
-    await navigator.clipboard.writeText(orderText);
-    el("message").textContent =
-      "Замовлення скопійовано. Відкрий Telegram-бота та встав текст у чат.";
-  } catch (e) {
-    el("message").textContent =
-      "Скопіюй текст замовлення з вікна, яке з'явиться.";
-    window.prompt("Скопіюй замовлення:",orderText);
+  if (cart.length > 20) {
+    alert("У кошику забагато позицій. Залиш не більше 20.");
+    return;
   }
 
-  window.open(TELEGRAM_BOT,"_blank");
+  const grouped = new Map();
+  for (const item of cart) {
+    const key = String(item.id) + "|" + String(item.size);
+    const current = grouped.get(key) || {
+      product_id: item.id,
+      size: String(item.size),
+      quantity: 0
+    };
+    current.quantity += 1;
+    grouped.set(key, current);
+  }
+
+  const button = el("orderButton");
+  button.disabled = true;
+  button.textContent = "Оформлюємо замовлення...";
+  el("message").textContent = "";
+
+  try {
+    const response = await fetch(ORDER_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY
+      },
+      body: JSON.stringify({
+        customer_name: name,
+        phone: phone,
+        city: city,
+        address: "",
+        items: [...grouped.values()]
+      })
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Не вдалося передати замовлення. Спробуй ще раз.");
+    }
+
+    const orderNumber = result.order_number;
+    const orderTotal = money(result.total);
+    cart = [];
+    renderCart();
+    el("customer").value = "";
+    el("phone").value = "";
+    el("city").value = "";
+
+    el("message").textContent =
+      "✅ Замовлення №" + orderNumber + " успішно оформлено на суму " +
+      orderTotal + ". " +
+      (result.notification_sent
+        ? "Менеджер уже отримав повідомлення в Telegram. 💙💛"
+        : "Замовлення збережене. Менеджер зв'яжеться з тобою.");
+    el("message").style.color = "#168044";
+  } catch (error) {
+    console.error("Checkout error:", error);
+    el("message").textContent = error.message ||
+      "Помилка з'єднання. Перевір інтернет і повтори спробу.";
+    el("message").style.color = "#b42318";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Підтвердити замовлення";
+  }
 });
 
 loadCatalog();
