@@ -64,6 +64,7 @@ h2.section{font-size:clamp(23px,4vw,30px);margin:34px 10px 18px}
 .product{border:1px solid #e5ecf8;border-radius:18px;padding:14px;box-shadow:0 7px 24px rgba(22,52,99,.08);transition:transform .2s,box-shadow .2s}
 .product:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(22,52,99,.14)}
 .product img{height:190px;background:linear-gradient(145deg,#f7f9ff,#edf3ff)}
+.product-placeholder{height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(145deg,#f7f9ff,#e7efff);border-radius:10px;color:#28518e}.product-placeholder span{font-size:54px}.product-placeholder small{font-size:12px}
 .product h3{font-size:16px;color:#142d56}
 .price{font-size:21px;color:#0756bd}
 .stock{font-weight:600}
@@ -288,8 +289,7 @@ function renderProducts() {
 
     return `
       <article class="product">
-        <img src="${safe(image)}" alt="${safe(p.name)}"
-          onerror="this.style.display='none'">
+        ${image ? `<img src="${safe(image)}" alt="${safe(p.name)}" onerror="this.style.display='none'">` : `<div class="product-placeholder"><span>👕</span><small>Фото товару додається</small></div>`}
         <h3>${safe(p.name)}</h3>
         <div>${safe(p.brand || "")}</div>
         <div class="price">${money(minPrice)}</div>
