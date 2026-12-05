@@ -366,6 +366,12 @@ el("orderButton").addEventListener("click", async () => {
     grouped.set(key, current);
   }
 
+  if ([...grouped.values()].some(item => item.quantity > 10)) {
+    el("message").textContent = "Для одного товару можна замовити не більше 10 пар. Зменш кількість у кошику.";
+    el("message").style.color = "#b42318";
+    return;
+  }
+
   const button = el("orderButton");
   button.disabled = true;
   button.textContent = "Оформлюємо замовлення...";
